@@ -209,8 +209,24 @@
     const ADMIN_NAME = 'Super Admin';
 
     // ===== SUPABASE CONFIG =====
-    const SUPABASE_URL = 'https://rsriyrvkizgnhvgsosgk.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzcml5cnZraXpnbmh2Z3Nvc2drIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzMzcxMjMsImV4cCI6MjA5ODkxMzEyM30.QkRn1oqI7UdDbi6LdJWlU8xrZXdFz7sqXxLqmxaUBy0';
+    // Config will be loaded from server .env via /api/config endpoint
+    // This ensures credentials are not hardcoded and always use the .env values
+    let SUPABASE_URL = '';
+    let SUPABASE_ANON_KEY = '';
+
+    // Fetch Supabase config from server (reads from .env)
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const resp = await fetch('/api/config');
+        if (resp.ok) {
+          const config = await resp.json();
+          SUPABASE_URL = config.url || '';
+          SUPABASE_ANON_KEY = config.anonKey || '';
+        }
+      } catch (err) {
+        console.warn('Could not fetch /api/config, using fallback');
+      }
+    });
 
     // ===== SIGN IN WITH SUPABASE AUTH =====
     async function signInWithSupabase(email, password) {
@@ -225,7 +241,14 @@
         });
       }
       if (!window.supabase?.createClient) return null;
-      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      // Use config from .env if available, otherwise fall back to empty (will show warning)
+      const url = SUPABASE_URL || '';
+      const anonKey = SUPABASE_ANON_KEY || '';
+      if (!url || !anonKey) {
+        console.warn('Supabase config not loaded yet. Ensure /api/config is working.');
+        return null;
+      }
+      const client = window.supabase.createClient(url, anonKey, {
         auth: { persistSession: true, autoRefreshToken: true }
       });
       const { data, error } = await client.auth.signInWithPassword({ email, password });

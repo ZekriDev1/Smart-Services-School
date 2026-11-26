@@ -24,7 +24,7 @@
 // ===== CONFIGURATION =====
 // Option A: Edit these values if opening file:// directly
 const SUPABASE_CONFIG = {
-  url: 'https://rsriyrvkizgnhvgsosgk.supabase.co',     // e.g. "https://abc123.supabase.co"
+  url: 'https://rogjgmtxrrjhxongpqrk.supabase.co',     // e.g. "https://abc123.supabase.co"
   anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzcml5cnZraXpnbmh2Z3Nvc2drIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzMzcxMjMsImV4cCI6MjA5ODkxMzEyM30.QkRn1oqI7UdDbi6LdJWlU8xrZXdFz7sqXxLqmxaUBy0'  // e.g. "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 };
 
@@ -34,17 +34,41 @@ let supabaseClient = null;
 /**
  * Initialize the Supabase client
  * Call this once when the app starts
+ * Priority: /api/config (server .env) > localStorage (__configLoader) > hardcoded defaults
  */
 async function initSupabase() {
   if (supabaseClient) return supabaseClient;
 
-  let config = SUPABASE_CONFIG;
-  
-  if (window.__configLoader) {
-    const loaded = await window.__configLoader.load();
-    if (loaded && loaded.url && loaded.anonKey) {
-      config = loaded;
+  let config = {};
+
+  // Option 1: Fetch from server .env via /api/config endpoint (highest priority)
+  if (typeof fetch === 'function') {
+    try {
+      const resp = await fetch('/api/config');
+      if (resp.ok) {
+        const apiConfig = await resp.json();
+        if (apiConfig.url && apiConfig.anonKey) {
+          config = apiConfig;
+        }
+      }
+    } catch (err) {
+      // Fall through to other options
     }
+  }
+
+  // Option 2: Load from localStorage via __configLoader
+  if (!config.url || !config.anonKey) {
+    if (window.__configLoader) {
+      const loaded = await window.__configLoader.load();
+      if (loaded && loaded.url && loaded.anonKey) {
+        config = loaded;
+      }
+    }
+  }
+
+  // Option 3: Use hardcoded defaults (for file:// usage)
+  if (!config.url || !config.anonKey) {
+    config = SUPABASE_CONFIG;
   }
   
   if (!config.url || !config.anonKey) {

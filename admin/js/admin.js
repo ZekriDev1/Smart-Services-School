@@ -45,8 +45,23 @@ const STATE = {
 let _supabase = null;
 let _supabaseAdmin = null;
 
-const SUPABASE_URL = 'https://rsriyrvkizgnhvgsosgk.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzcml5cnZraXpnbmh2Z3Nvc2drIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzMzcxMjMsImV4cCI6MjA5ODkxMzEyM30.QkRn1oqI7UdDbi6LdJWlU8xrZXdFz7sqXxLqmxaUBy0';
+// Supabase config: prefer window vars set by login.html, fallback to /api/config
+let SUPABASE_URL = window.SUPABASE_URL || '';
+let SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || '';
+
+// Fallback: fetch from server .env if window vars not set
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  fetch('/api/config')
+    .then(response => response.json())
+    .then(config => {
+      SUPABASE_URL = config.url || '';
+      SUPABASE_ANON_KEY = config.anonKey || '';
+      // Also update window globals for other scripts
+      window.SUPABASE_URL = SUPABASE_URL;
+      window.SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
+    })
+    .catch(err => console.warn('Could not fetch /api/config', err));
+}
 
 // IMPORTANT: Get your service_role key from Supabase Dashboard → Project Settings → API
 // This is required for admin write operations (delete users, etc.)

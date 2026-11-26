@@ -67,7 +67,7 @@ Complete rebuild of the admin panel from a monolithic single-page application to
 ## Environment Variables
 Required in `.env`:
 ```
-SUPABASE_URL=https://rsriyrvkizgnhvgsosgk.supabase.co
+SUPABASE_URL=https://rogjgmtxrrjhxongpqrk.supabase.co
 SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
